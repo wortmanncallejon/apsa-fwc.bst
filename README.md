@@ -1,5 +1,5 @@
 # apsa-fwc.bst
-BibTeX style file for political science (adapted from apsa.bst, to include URLs for Working Papers).
+BibTeX style file for political science (adapted from apsa.bst, to include URLs for Working Papers [but nothing else], have better handling of newspaper articles and include original dates in the citation.).
 
 ## CSL version
 
@@ -65,7 +65,7 @@ To treat magazine articles the same way, use `['newspaperArticle', 'magazineArti
 
 A reprint or translation can show its original date first, with the edition's year in brackets:
 
-> Tocqueville, Alexis de. 1835 [2000]. *Democracy in America*. Chicago: University of Chicago Press.
+> Tocqueville, Alexis de. 1835 [2000]. *Democracy in America*. Chicago, IL, USA: University of Chicago Press.
 
 Citations read "Tocqueville (1835 [2000])". When two works need a letter to tell them apart, the letter follows the original year ("1971a [1999]").
 
