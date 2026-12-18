@@ -49,24 +49,6 @@ cd ~ && kpsewhich apsa-fwc.bst
 # expected: /Users/<you>/Library/texmf/bibtex/bst/apsa-fwc.bst
 ```
 
-## Original publication dates
-
-When an entry has an original publication date, citations and references print it first, with the edition's year in brackets:
-
-> Tocqueville, Alexis de. 1835 [2000]. *Democracy in America*. Chicago: University of Chicago Press.
-
-The BibTeX style reads the original year from `origdate` (`YYYY` or `YYYY-MM-DD`), from `origyear`, or from a `year` such as `{[1835] 2000}`. Better BibTeX writes the last form when the Date of a Zotero item is entered as `[1835] 2000`.
-
-Better BibTeX's BibTeX export drops Zotero's separate Original Date field, including `Original Date: 1835` in Extra. To export it, add this to the postscript (see below for where it goes):
-
-```js
-if (Translator.BetterBibTeX) {
-  const orig = zotero.originalDate || zotero.extraFields?.kv?.originalDate
-  const year = orig && `${orig}`.match(/\d{4}/)
-  if (year) tex.add({ name: 'origdate', value: year[0] })
-}
-```
-
 ## Newspaper articles
 
 The style has a `@newspaper` entry type. It renders as:
@@ -75,13 +57,45 @@ The style has a `@newspaper` entry type. It renders as:
 
 It uses `journal` for the paper's name, `month` and the new `day` field for the date, and prints `url`. Fields such as `address`, `issn`, and `urldate` are ignored.
 
-Out of the box, Zotero (Better BibTeX) exports newspaper articles as `@article` with no day. This style then treats them as forthcoming journal articles ("*Paper*: Forthcoming") and drops the date and URL. To export them as `@newspaper` instead, add this postscript under Zotero → Settings → Better BibTeX → Export → postscript:
+Out of the box, Zotero (Better BibTeX) exports newspaper articles as `@article` with no day. This style then treats them as forthcoming journal articles ("*Paper*: Forthcoming") and drops the date and URL. The postscript below exports them as `@newspaper` instead.
+
+To treat magazine articles the same way, use `['newspaperArticle', 'magazineArticle'].includes(zotero.itemType)` in place of the newspaper condition. The BibLaTeX `entrysubtype` field is not read.
+
+## Original publication dates
+
+A reprint or translation can show its original date first, with the edition's year in brackets:
+
+> Tocqueville, Alexis de. 1835 [2000]. *Democracy in America*. Chicago: University of Chicago Press.
+
+Citations read "Tocqueville (1835 [2000])". When two works need a letter to tell them apart, the letter follows the original year ("1971a [1999]").
+
+The BibTeX style reads the original year from `origdate` (`YYYY` or `YYYY-MM-DD`), from `origyear`, or from a `year` such as `{[1835] 2000}`.
+
+In Zotero, keep the edition's year in Date and enter the original year in the Original Date field, which books and book sections have. For other item types, add a line to Extra instead:
+
+```
+Original Date: 1835
+```
+
+Better BibTeX's BibTeX export ignores both, so the postscript below adds the year as `origdate`. Without the postscript, you can enter the Date itself as `[1835] 2000`, which Better BibTeX exports as `year = {[1835] 2000}`.
+
+## Better BibTeX postscript
+
+Paste this under Zotero → Settings → Better BibTeX → Export → postscript:
 
 ```js
-if (Translator.BetterBibTeX && zotero.itemType === 'newspaperArticle') {
-  tex.entrytype = 'newspaper'
-  if (tex.date && tex.date.day) tex.add({ name: 'day', value: tex.date.day })
+if (Translator.BetterBibTeX) {
+  // Newspaper articles: export as @newspaper, with the day
+  if (zotero.itemType === 'newspaperArticle') {
+    tex.entrytype = 'newspaper'
+    if (tex.date && tex.date.day) tex.add({ name: 'day', value: tex.date.day })
+  }
+
+  // Original Date (field or Extra): export the year as origdate
+  const orig = zotero.originalDate || zotero.extraFields?.kv?.originalDate
+  const year = orig && `${orig}`.match(/\d{4}/)
+  if (year) tex.add({ name: 'origdate', value: year[0] })
 }
 ```
 
-To treat magazine articles the same way, use `['newspaperArticle', 'magazineArticle'].includes(zotero.itemType)` as the second condition. The BibLaTeX `entrysubtype` field is not read.
+Re-export your `.bib` file after changing the postscript.
