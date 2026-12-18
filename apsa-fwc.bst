@@ -39,6 +39,7 @@
 %  (previously newspaper pieces exported as @article printed "Paper: Forthcoming" and lost date and URL;
 %  Zotero newspaperArticle is mapped to @newspaper by a Better BibTeX postscript, see README)
 %new day field, used by @newspaper
+%new origdate field (or origyear, or year = {[1835] 2000}): prints the original year first, as in 1835 [2000]
 
 
 
@@ -58,6 +59,8 @@ ENTRY
     note
     number
     organization
+    origdate       %FWC: original publication date, YYYY or YYYY-MM-DD
+    origyear       %FWC: used if origdate is empty
     pages
     publisher
     school
@@ -1267,13 +1270,48 @@ FUNCTION {sort.format.title}
   #1 global.max$ substring$
 }
 
+%FWC: Better BibTeX exports a Zotero Date of "[1835] 2000" as year = {[1835] 2000}
+FUNCTION {year.has.orig}
+{ year field.or.null #1 #1 substring$ "[" =
+  year field.or.null #6 #1 substring$ "]" =
+  and
+}
+
+FUNCTION {edition.year}   %FWC: year without a leading [1835], or "" if none
+{ year.has.orig
+    { year #8 global.max$ substring$ }
+    { year field.or.null }
+  if$
+}
+
+FUNCTION {orig.year}   %FWC: year of original publication, or "" if none
+{ origdate empty$
+    { origyear empty$
+        { year.has.orig
+            { year #2 #4 substring$ }
+            { "" }
+          if$
+        }
+        { origyear }
+      if$
+    }
+    { origdate #5 #1 substring$ "-" =
+        { origdate #1 #4 substring$ }
+        { origdate }
+      if$
+    }
+  if$
+}
+
 FUNCTION {calc.label} %%%XXX change
 { make.abbr.label
   title.field field.used =
     { sort.format.title }
     { sortify.names }
   if$
-  year field.or.null purify$ #-1 #4 substring$ sortify
+  orig.year sortify   %FWC: 1835 [2000] and 1835 [2004] need no a/b suffix
+  *
+  edition.year purify$ #-1 #4 substring$ sortify
   *
   'sort.label :=
 }
@@ -1404,10 +1442,17 @@ FUNCTION {reverse.pass}
     { "a" 'extra.label := }
     'skip$
   if$
-  year empty$
-    { "N.d." extra.label emphasize * 'list.year := }
-    { year extra.label emphasize * 'list.year := }
+  edition.year empty$
+    { "N.d." }
+    { edition.year }
   if$
+  orig.year empty$
+    { extra.label emphasize * }
+    { " {[" swap$ * "]}" *   %FWC: 1835a [2000]; braced, or natbib breaks on the brackets
+      orig.year extra.label emphasize * swap$ *
+    }
+  if$
+  'list.year :=
   extra.label 'next.extra :=
 }
 

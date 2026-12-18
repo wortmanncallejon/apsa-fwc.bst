@@ -49,6 +49,24 @@ cd ~ && kpsewhich apsa-fwc.bst
 # expected: /Users/<you>/Library/texmf/bibtex/bst/apsa-fwc.bst
 ```
 
+## Original publication dates
+
+When an entry has an original publication date, citations and references print it first, with the edition's year in brackets:
+
+> Tocqueville, Alexis de. 1835 [2000]. *Democracy in America*. Chicago: University of Chicago Press.
+
+The BibTeX style reads the original year from `origdate` (`YYYY` or `YYYY-MM-DD`), from `origyear`, or from a `year` such as `{[1835] 2000}`. Better BibTeX writes the last form when the Date of a Zotero item is entered as `[1835] 2000`.
+
+Better BibTeX's BibTeX export drops Zotero's separate Original Date field, including `Original Date: 1835` in Extra. To export it, add this to the postscript (see below for where it goes):
+
+```js
+if (Translator.BetterBibTeX) {
+  const orig = zotero.originalDate || zotero.extraFields?.kv?.originalDate
+  const year = orig && `${orig}`.match(/\d{4}/)
+  if (year) tex.add({ name: 'origdate', value: year[0] })
+}
+```
+
 ## Newspaper articles
 
 The style has a `@newspaper` entry type. It renders as:
