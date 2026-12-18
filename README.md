@@ -67,7 +67,9 @@ A reprint or translation can show its original date first, with the edition's ye
 
 > Tocqueville, Alexis de. 1835 [2000]. *Democracy in America*. Chicago, IL, USA: University of Chicago Press.
 
-Citations read "Tocqueville (1835 [2000])". The style reads a new `origdate` field and uses its first four characters as the year. When two works need a letter to tell them apart, the letter follows the original year ("1971a [1999]").
+Citations read "Tocqueville (1835 [2000])". When two works need a letter to tell them apart, the letter follows the original year ("1971a [1999]").
+
+The BibTeX style reads the original year from `origdate` (`YYYY` or `YYYY-MM-DD`), from `origyear`, or from a `year` such as `{[1835] 2000}`.
 
 In Zotero, keep the edition's year in Date and enter the original year in the Original Date field, which books and book sections have. For other item types, add a line to Extra instead:
 
@@ -75,7 +77,7 @@ In Zotero, keep the edition's year in Date and enter the original year in the Or
 Original Date: 1835
 ```
 
-Better BibTeX's BibTeX export ignores both, so the postscript below adds the date as `origdate`. Don't write the original year into the Date field itself ("2000 [1835]"): Better BibTeX would export `year = {[1835] 2000}`, which prints the years in the wrong order.
+Better BibTeX's BibTeX export ignores both, so the postscript below adds the year as `origdate`. Without the postscript, you can enter the Date itself as `[1835] 2000`, which Better BibTeX exports as `year = {[1835] 2000}`.
 
 ## Better BibTeX postscript
 
@@ -83,12 +85,16 @@ Paste this under Zotero → Settings → Better BibTeX → Export → postscript
 
 ```js
 if (Translator.BetterBibTeX) {
+  // Newspaper articles: export as @newspaper, with the day
   if (zotero.itemType === 'newspaperArticle') {
     tex.entrytype = 'newspaper'
     if (tex.date && tex.date.day) tex.add({ name: 'day', value: tex.date.day })
   }
-  const orig = zotero.originalDate || (zotero.extraFields && zotero.extraFields.kv && zotero.extraFields.kv.originalDate)
-  if (orig) tex.add({ name: 'origdate', value: String(orig).slice(0, 4) })
+
+  // Original Date (field or Extra): export the year as origdate
+  const orig = zotero.originalDate || zotero.extraFields?.kv?.originalDate
+  const year = orig && `${orig}`.match(/\d{4}/)
+  if (year) tex.add({ name: 'origdate', value: year[0] })
 }
 ```
 
